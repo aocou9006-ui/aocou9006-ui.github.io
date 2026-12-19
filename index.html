@@ -691,6 +691,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:calc(100% - 4
 .mapbtns button.hot{background:var(--red);border-color:var(--red);color:#fff}
 .sm{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 system-ui,sans-serif;border:2px solid #0b0f14;letter-spacing:-.5px}
 .sm.est{border:2px dashed #fff}
+.sm.area{width:30px;height:30px;font-size:14px;border:3px double #fff;margin:-3px}
+.sm.pred{border:2px dashed #fff;opacity:.92}
 #legend{position:absolute;left:8px;bottom:8px;z-index:500;background:rgba(7,11,17,.85);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:12px}
 @media(max-width:600px){#legend{transform:scale(.7);transform-origin:left bottom}}
 @media(max-width:820px){#tsu{left:8px!important;right:8px!important;max-width:none!important;max-height:42%;overflow:auto;z-index:900!important}}
@@ -970,6 +972,8 @@ muniFeats.forEach(f=>{
   const p=f.properties,n=p.displayName,c=[n];
   const m=n.match(/^(.+?)市(.+区)$/);if(m)c.push(m[1]+m[2]);   // 札幌市中央区 → 札幌中央区（気象庁の観測点名の書き方）
   if(p.prefecture==='東京都'&&/区$/.test(n))c.push('東京'+n);
+  // 同じ名前の市町村が他県にもあるとき、気象庁は県名を前に付ける（例：静岡菊川市、福井池田町）
+  const ps=p.prefecture==='北海道'?'北海道':p.prefecture.replace(/[都府県]$/,'');c.slice().forEach(x=>c.push(ps+x));
   (idx[p.prefecture]=idx[p.prefecture]||[]).push({c,f});
 });
 function findMuni(pref,addr){
@@ -1000,10 +1004,36 @@ function paintShindo(points){
       icon:L.divIcon({className:'',html:smHTML(s),iconSize:[24,24],iconAnchor:[12-dx,12-dy]})})
       .bindTooltip(`${esc(f.properties.prefecture)} ${esc(f.properties.displayName)}<br>${esc(p.addr)}　震度${esc(s)}`,{direction:'top'}).addTo(stLayer);
   });
+  // 震度速報（地域単位）：その県の市区町村の中心あたりに〇を置く
+  const areaPts=points.filter(p=>p.isArea);
+  const perPref=new Map();
+  areaPts.sort((a,b)=>b.scale-a.scale).forEach(p=>{
+    const pr=p.pref||prefOfArea(p.addr||'');const ms=muniFeats.filter(f=>f.properties.prefecture===pr);if(!ms.length)return;
+    // 地域名に含まれる方角で県の中のどのあたりかをざっくり決める
+    const lat=ms.map(f=>f.properties.cy),lon=ms.map(f=>f.properties.cx),mn=a=>Math.min(...a),mx=a=>Math.max(...a);
+    let y=(mn(lat)+mx(lat))/2,x=(mn(lon)+mx(lon))/2;const n=p.addr||'',dy=(mx(lat)-mn(lat))/4,dx=(mx(lon)-mn(lon))/4;
+    if(/北/.test(n))y+=dy;if(/南/.test(n))y-=dy;if(/東/.test(n))x+=dx;if(/西/.test(n))x-=dx;if(/嶺北/.test(n)){y+=dy}if(/嶺南/.test(n)){y-=dy;x-=dx}
+    const k=perPref.get(pr)||0;perPref.set(pr,k+1);
+    const a=k*2.4,r=k?14*Math.sqrt(k):0,ox=Math.cos(a)*r,oy=Math.sin(a)*r,sc=scaleTxt(p.scale);
+    L.marker([y,x],{zIndexOffset:rank(sc)*1000,icon:L.divIcon({className:'',html:smHTML(sc).replace('class="sm','class="sm area'),iconSize:[24,24],iconAnchor:[12-ox,12-oy]})})
+      .bindTooltip(`${esc(n)}　震度${esc(sc)}（震度速報・地域ごと）`,{direction:'top'}).addTo(stLayer);
+  });
   const best={};
   points.filter(p=>p.isArea||!findMuni(p.pref,p.addr||'')).forEach(p=>{const pr=p.pref||prefOfArea(p.addr||''),s=scaleTxt(p.scale);if(pr&&prefByName[pr]&&(!best[pr]||rank(s)>rank(best[pr])))best[pr]=s});
   Object.entries(best).forEach(([pr,s])=>{if(hit.some(f=>f.properties.prefecture===pr))return;const l=prefByName[pr];l.setStyle({color:COLOR[s]||'#fff',weight:4});l.bringToFront();areaPrefs.push(l)});
   return hit;
+}
+// 緊急地震速報のとき：市区町村ごとの予想震度（このアプリの計算）を点線の〇で出す
+function paintPredicted(x){
+  clearShindo();
+  if(x.lat==null||!(x.mag>0))return[];
+  const arr=[];
+  muniFeats.forEach(f=>{const e=estInt(x.mag,x.depth,x.lat,x.lon,f.properties.cy,f.properties.cx);if(e&&e.I>=1.5)arr.push([f,e.I])});
+  arr.sort((a,b)=>b[1]-a[1]);
+  arr.slice(0,150).forEach(([f,I])=>{const sc=iToScale(I);
+    L.marker([f.properties.cy,f.properties.cx],{zIndexOffset:rank(sc)*1000,icon:L.divIcon({className:'',html:smHTML(sc).replace('class="sm','class="sm pred'),iconSize:[24,24],iconAnchor:[12,12]})})
+      .bindTooltip(`${esc(f.properties.prefecture)} ${esc(f.properties.displayName)}　予想震度${esc(sc)}（推定）`,{direction:'top'}).addTo(stLayer)});
+  return arr.slice(0,150).map(a=>a[0]);
 }
 function showEpi(lat,lon,hit){
   if(epiMarker){epiMarker.remove();epiMarker=null}curEpi=null;
@@ -1471,7 +1501,7 @@ function onEEW(x){
       el.innerHTML=`登録地点の推定震度：<span style="font-size:22px">${esc(iToScale(e.I))}</span>　${left>0?`大きな揺れまで あと約<span style="font-size:22px">${left}</span>秒`:'まもなく、または到達済み'}<div style="font-size:11px;font-weight:500">このアプリの計算による推定です。精度が低い場合があります。</div>`};
     tick();onEEW.cd=setInterval(tick,500);x.myInt=iToScale(e.I);
   }else{const el=document.getElementById('eewMe');if(el)el.innerHTML='<span style="font-size:12px;font-weight:500">地点を登録すると、ここに推定震度と揺れまでの秒数が出ます。</span>'}
-  if(x.lat!=null){clearShindo();showEpi(x.lat,x.lon);waves(x.lat,x.lon,x.depth,x.origin||Date.now())}
+  if(x.lat!=null){const ph=paintPredicted(x);showEpi(x.lat,x.lon,ph.slice(0,40));waves(x.lat,x.lon,x.depth,x.origin||Date.now())}
   const first=lastEEW.id!==x.id,upgrade=x.warn&&!lastEEW.warn;
   if(first||upgrade){
     chime.eew();
