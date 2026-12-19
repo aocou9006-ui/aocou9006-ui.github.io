@@ -740,6 +740,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;background:
 <div id="start"><div>
   <h1 style="font-size:30px">地震mm</h1>
   <p>日本で起きた地震・緊急地震速報・津波情報をリアルタイムで受信し、市区町村ごとの震度を地図に表示して、音声で読み上げます。</p>
+  <p><select class="langSel" aria-label="言語 / Language" style="min-width:160px"></select></p>
   <button class="pri" id="go">音声ありで開始</button>
   <p class="note" style="margin-top:14px"><a href="#" id="goQuiet" style="color:var(--mute)">音なしで開始</a></p>
 </div></div>
@@ -751,6 +752,7 @@ window.addEventListener('error',e=>{const b=document.getElementById('errBox');if
 </script>
 <header>
   <h1>地震mm</h1><span id="clock"></span>
+  <select class="langSel" aria-label="言語 / Language" style="min-height:36px;font-size:14px;padding:0 4px"></select>
   <div class="st">
     <span class="pill" id="s1"><i class="dot"></i><span>地震・津波情報</span></span>
     <span class="pill" id="s2"><i class="dot"></i><span>緊急地震速報</span></span>
@@ -910,6 +912,214 @@ window.addEventListener('error',e=>{const b=document.getElementById('errBox');if
 <script>
 {
 const $=id=>document.getElementById(id);
+// ===== 多言語（日本語・English・中文・한국어・Italiano・Español・Français）=====
+// 画面の日本語の文を、選んだ言語に置き換える。地名（震源・市区町村）は日本語のまま。
+const LANGS=[['ja','日本語','ja-JP'],['en','English','en-US'],['zh','中文','zh-CN'],['ko','한국어','ko-KR'],['it','Italiano','it-IT'],['es','Español','es-ES'],['fr','Français','fr-FR']];
+let LANG='ja';try{LANG=localStorage.getItem('jw-lang')||'ja'}catch(e){}
+const LI=()=>LANGS.findIndex(l=>l[0]===LANG);
+// [日本語, English, 中文, 한국어, Italiano, Español, Français]
+const PH=[
+['地震mm','Jishin mm','地震mm','지진 mm','Jishin mm','Jishin mm','Jishin mm'],
+['日本で起きた地震・緊急地震速報・津波情報をリアルタイムで受信し、市区町村ごとの震度を地図に表示して、音声で読み上げます。','Receives earthquakes, Earthquake Early Warnings and tsunami information in Japan in real time, shows intensity on the map and reads it aloud.','实时接收日本的地震、紧急地震速报和海啸信息，在地图上显示各地震度并语音播报。','일본의 지진·긴급지진속보·쓰나미 정보를 실시간으로 받아 지도에 진도를 표시하고 음성으로 읽어 줍니다.','Riceve in tempo reale terremoti, allerte sismiche e informazioni sugli tsunami in Giappone, mostra l\'intensità sulla mappa e la legge ad alta voce.','Recibe en tiempo real terremotos, alertas sísmicas e información de tsunamis en Japón, muestra la intensidad en el mapa y la lee en voz alta.','Reçoit en temps réel les séismes, alertes sismiques et informations tsunami au Japon, affiche l\'intensité sur la carte et la lit à voix haute.'],
+['音声ありで開始','Start with sound','开启语音并开始','소리 켜고 시작','Avvia con audio','Iniciar con sonido','Démarrer avec le son'],
+['音なしで開始','Start without sound','静音开始','소리 없이 시작','Avvia senza audio','Iniciar sin sonido','Démarrer sans son'],
+['地震・津波情報','Quake & tsunami info','地震·海啸信息','지진·쓰나미 정보','Terremoti e tsunami','Sismos y tsunamis','Séismes et tsunamis'],
+['緊急地震速報（警報）','Earthquake Early Warning (Warning)','紧急地震速报（警报）','긴급지진속보（경보）','Allerta sismica (Avviso)','Alerta sísmica (Aviso)','Alerte sismique (Avertissement)'],
+['緊急地震速報（予報）','Earthquake Early Warning (Forecast)','紧急地震速报（预报）','긴급지진속보（예보）','Allerta sismica (Previsione)','Alerta sísmica (Pronóstico)','Alerte sismique (Prévision)'],
+['緊急地震速報は取り消されました','The Earthquake Early Warning was cancelled','紧急地震速报已取消','긴급지진속보가 취소되었습니다','L\'allerta sismica è stata annullata','La alerta sísmica fue cancelada','L\'alerte sismique a été annulée'],
+['緊急地震速報テスト','EEW test','紧急地震速报测试','긴급지진속보 테스트','Test allerta','Prueba de alerta','Test d\'alerte'],
+['緊急地震速報','Earthquake Early Warning','紧急地震速报','긴급지진속보','Allerta sismica','Alerta sísmica','Alerte sismique'],
+['受信中','live','接收中','수신 중','attivo','en vivo','en direct'],['再接続中','reconnecting','重新连接中','재연결 중','riconnessione','reconectando','reconnexion'],['接続不可','unavailable','无法连接','연결 불가','non disponibile','no disponible','indisponible'],
+['地震情報を読み込み中…','Loading earthquake info…','正在加载地震信息…','지진 정보를 불러오는 중…','Caricamento…','Cargando…','Chargement…'],
+['地震情報を取得できませんでした（ネット接続を確認してください）','Could not load earthquake info (check your connection)','无法获取地震信息（请检查网络）','지진 정보를 가져오지 못했습니다（인터넷 연결 확인）','Impossibile caricare i dati (controlla la connessione)','No se pudo cargar (revisa la conexión)','Chargement impossible (vérifiez la connexion)'],
+['最新の地震','Latest earthquake','最新地震','최신 지진','Ultimo terremoto','Último sismo','Dernier séisme'],
+['前の地震','Previous','上一个','이전 지진','Precedente','Anterior','Précédent'],['次の地震','Next','下一个','다음 지진','Successivo','Siguiente','Suivant'],
+['この地震を読み上げ','Read this quake aloud','朗读此地震','이 지진 읽기','Leggi ad alta voce','Leer en voz alta','Lire à voix haute'],
+['地震の一覧（タップで地図に表示）','Earthquake list (tap to show on map)','地震列表（点击在地图上显示）','지진 목록（탭하면 지도에 표시）','Elenco terremoti (tocca per la mappa)','Lista de sismos (toca para ver en el mapa)','Liste des séismes (touchez pour la carte)'],
+['最新（受信した情報）','Latest (received)','最新（已接收）','최신（수신한 정보）','Più recenti (ricevuti)','Recientes (recibidos)','Récents (reçus)'],
+['さらに古い地震を読み込む','Load older earthquakes','加载更早的地震','더 이전 지진 불러오기','Carica terremoti più vecchi','Cargar sismos anteriores','Charger des séismes plus anciens'],
+['受信した最新の情報（最大100件）','Latest received (up to 100)','最新接收的信息（最多100条）','수신한 최신 정보（최대 100건）','Ultimi ricevuti (max 100)','Últimos recibidos (máx. 100)','Derniers reçus (max 100)'],
+['（新しい順。下のボタンでさらに古い地震）','(newest first; use the button below for older)','（按新到旧排序，下方按钮可加载更早的）','（최신순. 아래 버튼으로 이전 지진）','(dal più recente; pulsante sotto per i più vecchi)','(más recientes primero; botón abajo para anteriores)','(du plus récent; bouton ci-dessous pour les plus anciens)'],
+['（すべて表示）','(all shown)','（已全部显示）','（모두 표시）','(tutti)','(todos)','(tous)'],
+['から今日まで：',' to today: ',' 至今天：','부터 오늘까지：',' a oggi: ',' a hoy: ',' à aujourd\'hui : '],
+['過去の地震を取得できませんでした（ネット接続を確認してください）','Could not load past earthquakes (check your connection)','无法获取过去的地震（请检查网络）','과거 지진을 가져오지 못했습니다','Impossibile caricare i terremoti passati','No se pudieron cargar sismos pasados','Impossible de charger les séismes passés'],
+['登録地点・避難場所','Saved place & evacuation sites','登记地点·避难场所','등록 지점·대피 장소','Luogo salvato e rifugi','Lugar guardado y refugios','Lieu enregistré et abris'],
+['登録地点（推定震度・揺れまでの秒数・近い避難場所に使います）','Saved place (used for estimated intensity, seconds until shaking and nearby shelters)','登记地点（用于推定震度、到达秒数和附近避难场所）','등록 지점（추정 진도·흔들림까지의 초·가까운 대피 장소에 사용）','Luogo salvato (per intensità stimata, secondi alla scossa e rifugi vicini)','Lugar guardado (para intensidad estimada, segundos hasta la sacudida y refugios cercanos)','Lieu enregistré (intensité estimée, secondes avant la secousse, abris proches)'],
+['まだ登録されていません','Not set yet','尚未登记','아직 등록되지 않았습니다','Non ancora impostato','Aún no guardado','Pas encore défini'],
+['登録のしかた（どれか1つ）','How to set it (choose one)','登记方法（任选其一）','등록 방법（하나 선택）','Come impostarlo (scegline uno)','Cómo guardarlo (elige uno)','Comment le définir (au choix)'],
+['地図をタップして登録','Tap the map to set','点击地图登记','지도를 탭해서 등록','Tocca la mappa','Toca el mapa','Touchez la carte'],
+['地図の登録したい所をタップ','Tap the place on the map','请点击地图上的位置','지도에서 원하는 곳을 탭','Tocca il punto sulla mappa','Toca el lugar en el mapa','Touchez l\'endroit sur la carte'],
+['GPSで今いる場所を登録','Use my GPS location','用GPS登记当前位置','GPS로 현재 위치 등록','Usa la posizione GPS','Usar mi ubicación GPS','Utiliser ma position GPS'],
+['下の「市区町村を選んで登録」や「住所で検索」でも登録できます。','You can also pick a city or search an address below.','也可以在下方选择市区町村或搜索地址登记。','아래에서 시구정촌을 고르거나 주소를 검색해 등록할 수도 있습니다.','Puoi anche scegliere una città o cercare un indirizzo qui sotto.','También puedes elegir una ciudad o buscar una dirección abajo.','Vous pouvez aussi choisir une ville ou chercher une adresse ci-dessous.'],
+['住所や地名で検索して登録（例：大分市府内町）','Search an address or place (e.g. 大分市府内町)','搜索地址或地名（例：大分市府内町）','주소나 지명 검색（예：大分市府内町）','Cerca indirizzo o luogo (es. 大分市府内町)','Busca dirección o lugar (p. ej. 大分市府内町)','Adresse ou lieu (ex. 大分市府内町)'],
+['検索','Search','搜索','검색','Cerca','Buscar','Rechercher'],['消す','Clear','删除','지우기','Cancella','Borrar','Effacer'],['移動','Go','移动','이동','Vai','Ir','Aller'],
+['地方を選ぶ','Region','选择地区','지방 선택','Regione','Región','Région'],['都道府県','Prefecture','都道府县','도도부현','Prefettura','Prefectura','Préfecture'],['市区町村（全体）','City (whole)','市区町村（全部）','시구정촌（전체）','Città (tutta)','Ciudad (toda)','Ville (entière)'],
+['この市区町村を登録地点にする','Save this city as my place','将此市区町村设为登记地点','이 시구정촌을 등록 지점으로','Salva questa città','Guardar esta ciudad','Enregistrer cette ville'],
+['避難場所の種類','Shelter type','避难场所类型','대피 장소 종류','Tipo di rifugio','Tipo de refugio','Type d\'abri'],
+['津波（津波避難ビルなど）','Tsunami (evacuation buildings etc.)','海啸（海啸避难楼等）','쓰나미（쓰나미 대피 빌딩 등）','Tsunami (edifici di evacuazione ecc.)','Tsunami (edificios de evacuación, etc.)','Tsunami (bâtiments d\'évacuation, etc.)'],
+['大規模な火事','Large fire','大规模火灾','대규모 화재','Grande incendio','Incendio grande','Grand incendie'],['洪水','Flood','洪水','홍수','Alluvione','Inundación','Inondation'],['表示しない','Hide','不显示','표시 안 함','Nascondi','Ocultar','Masquer'],
+['より早い速報','Faster alerts','更快的速报','더 빠른 속보','Avvisi più rapidi','Alertas más rápidas','Alertes plus rapides'],
+['これは精度が低い場合があります。ご注意ください。','This may be inaccurate. Please be careful.','此信息可能不准确，请注意。','정확도가 낮을 수 있습니다. 주의하세요.','Potrebbe essere impreciso. Fai attenzione.','Puede ser impreciso. Ten cuidado.','Cela peut être imprécis. Soyez prudent.'],
+['音声テスト','Voice test','语音测试','음성 테스트','Test voce','Prueba de voz','Test de la voix'],['地震情報テスト','Quake info test','地震信息测试','지진 정보 테스트','Test terremoto','Prueba de sismo','Test séisme'],['津波テスト','Tsunami test','海啸测试','쓰나미 테스트','Test tsunami','Prueba de tsunami','Test tsunami'],['早い速報テスト','Fast alert test','快速速报测试','빠른 속보 테스트','Test avviso rapido','Prueba de alerta rápida','Test alerte rapide'],
+['テストは画面上だけの訓練表示です。','Tests are drills shown on screen only.','测试仅在屏幕上显示，属于演练。','테스트는 화면에만 표시되는 훈련입니다.','I test sono esercitazioni solo a schermo.','Las pruebas son simulacros solo en pantalla.','Les tests sont des exercices affichés à l\'écran uniquement.'],
+['読む速さ','Speed','语速','읽는 속도','Velocità','Velocidad','Vitesse'],['読み方を直す','Fix readings (Japanese)','修正读法（日语）','읽는 법 수정（일본어）','Correggi pronuncia (giapponese)','Corregir lectura (japonés)','Corriger la lecture (japonais)'],['標準の声','Default voice','默认语音','기본 음성','Voce predefinita','Voz predeterminada','Voix par défaut'],
+['スマホ地震計（この端末の加速度センサー）','Phone seismometer (this device\'s accelerometer)','手机地震仪（本机加速度传感器）','스마트폰 지진계（이 기기의 가속도 센서）','Sismometro del telefono','Sismómetro del teléfono','Sismomètre du téléphone'],
+['センサー開始','Start sensor','启动传感器','센서 시작','Avvia sensore','Iniciar sensor','Démarrer le capteur'],['センサー停止','Stop sensor','停止传感器','센서 정지','Ferma sensore','Detener sensor','Arrêter le capteur'],
+['机など動かない場所に置くと、揺れを感知したときに知らせます。','Place it on a still surface; it alerts you when it senses shaking.','放在桌子等不动的地方，感知到摇晃时会提醒。','책상 등 움직이지 않는 곳에 두면 흔들림을 감지했을 때 알려 줍니다.','Appoggialo su una superficie ferma: avvisa quando sente una scossa.','Colócalo en una superficie quieta: avisa al detectar sacudidas.','Posez-le sur une surface immobile : il alerte en cas de secousse.'],
+['全国の「揺れを感じた」報告（P2P地震情報ユーザー）：','"Felt shaking" reports nationwide (P2P users): ','全国“感到摇晃”报告（P2P用户）：','전국 “흔들림 느낌” 보고（P2P 사용자）：','Segnalazioni "scossa avvertita" (utenti P2P): ','Reportes de "sentí el sismo" (usuarios P2P): ','Signalements « secousse ressentie » (utilisateurs P2P) : '],
+['件（開いてから）',' (since opened)','条（自打开以来）','건（연 후부터）',' (dall\'apertura)',' (desde que se abrió)',' (depuis l\'ouverture)'],
+['身を守る判断には、気象庁・テレビ・スマホの公式な緊急速報を優先してください。','For your safety, rely first on official alerts from JMA, TV and your phone.','为保护自身安全，请优先参考气象厅、电视和手机的官方紧急速报。','자신을 지키기 위한 판단에는 기상청·TV·스마트폰의 공식 긴급속보를 우선하세요.','Per la tua sicurezza, dai priorità agli avvisi ufficiali (JMA, TV, telefono).','Para tu seguridad, prioriza las alertas oficiales (JMA, TV, teléfono).','Pour votre sécurité, privilégiez les alertes officielles (JMA, TV, téléphone).'],
+['日本全体','All Japan','日本全境','일본 전체','Tutto il Giappone','Todo Japón','Tout le Japon'],['震源へ','Epicenter','震源','진원으로','Epicentro','Epicentro','Épicentre'],['市区町村線','City lines','市区町村界线','시구정촌 경계','Confini città','Límites','Limites'],
+['登録地点の推定震度：','Est. intensity at my place: ','登记地点推定震度：','등록 지점 추정 진도：','Intensità stimata nel mio luogo: ','Intensidad estimada en mi lugar: ','Intensité estimée chez moi : '],
+['登録地点の推定震度','Est. intensity at my place','登记地点推定震度','등록 지점 추정 진도','Intensità stimata (mio luogo)','Intensidad estimada (mi lugar)','Intensité estimée (mon lieu)'],
+['登録地点から近い避難場所','Shelters near my place','距登记地点最近的避难场所','등록 지점에서 가까운 대피 장소','Rifugi vicini','Refugios cercanos','Abris proches'],
+['登録地点の地域：','My area: ','登记地点所在地区：','등록 지점 지역：','La mia zona: ','Mi zona: ','Ma zone : '],
+['登録地点','My place','登记地点','등록 지점','Mio luogo','Mi lugar','Mon lieu'],
+['推定最大震度','Est. max intensity','推定最大震度','추정 최대 진도','Intensità max stimata','Intensidad máx. estimada','Intensité max estimée'],['最大震度','Max intensity','最大震度','최대 진도','Intensità max','Intensidad máx.','Intensité max'],
+['規模','Magnitude','规模','규모','Magnitudo','Magnitud','Magnitude'],['深さ','Depth','深度','깊이','Profondità','Profundidad','Profondeur'],['長周期地震動','Long-period motion','长周期地震动','장주기 지진동','Moto a lungo periodo','Movimiento de período largo','Mouvement longue période'],
+['震源から約','From epicenter ~','距震源约','진원에서 약','Dall\'epicentro ~','Desde el epicentro ~','Depuis l\'épicentre ~'],['このアプリの計算による推定です。精度が低い場合があります。','Estimated by this app. May be inaccurate.','此为本应用计算的推定值，可能不准确。','이 앱의 계산에 의한 추정입니다. 정확도가 낮을 수 있습니다.','Stima di questa app. Può essere imprecisa.','Estimación de esta app. Puede ser imprecisa.','Estimation de cette appli. Peut être imprécise.'],['このアプリの計算','estimated by this app','本应用计算','이 앱의 계산','stima dell\'app','estimación de la app','estimation de l\'appli'],
+['地点を登録すると表示します','Set your place to see this','登记地点后显示','지점을 등록하면 표시됩니다','Imposta il tuo luogo','Guarda tu lugar','Définissez votre lieu'],['地点を登録すると、ここに推定震度と揺れまでの秒数が出ます。','Set your place to see estimated intensity and seconds until shaking here.','登记地点后，这里会显示推定震度和到达秒数。','지점을 등록하면 추정 진도와 흔들림까지의 초가 표시됩니다.','Imposta il tuo luogo per vedere intensità stimata e secondi alla scossa.','Guarda tu lugar para ver intensidad estimada y segundos hasta la sacudida.','Définissez votre lieu pour voir l\'intensité estimée et les secondes avant la secousse.'],
+['震源が分かると計算します','Calculated once the epicenter is known','确定震源后计算','진원이 확인되면 계산합니다','Calcolata quando si conosce l\'epicentro','Se calcula al conocer el epicentro','Calculée dès que l\'épicentre est connu'],['ほぼ揺れない','barely felt','几乎无感','거의 흔들리지 않음','quasi impercettibile','casi imperceptible','à peine ressenti'],
+['震源 調査中','Epicenter under investigation','震源调查中','진원 조사 중','Epicentro in analisi','Epicentro en análisis','Épicentre en cours d\'analyse'],['調査中','under investigation','调查中','조사 중','in analisi','en análisis','en analyse'],['ごく浅い','very shallow','极浅','매우 얕음','molto superficiale','muy superficial','très superficiel'],
+['この地震による津波の心配はありません','No tsunami threat from this earthquake','此次地震无海啸风险','이 지진으로 인한 쓰나미 걱정은 없습니다','Nessun rischio tsunami','Sin riesgo de tsunami','Aucun risque de tsunami'],
+['若干の海面変動があるかもしれませんが、被害の心配はありません','Slight sea-level change possible, no damage expected','可能有轻微海面变化，但无需担心受灾','약간의 해수면 변동이 있을 수 있으나 피해 걱정은 없습니다','Possibili lievi variazioni del mare, nessun danno','Posible leve variación del mar, sin daños','Légère variation possible du niveau de la mer, sans dégâts'],
+['津波の有無を現在調査中です','Tsunami possibility under investigation','正在调查是否有海啸','쓰나미 여부를 조사 중입니다','Possibilità di tsunami in analisi','Se analiza la posibilidad de tsunami','Risque de tsunami en cours d\'analyse'],['津波の有無は不明です','Tsunami status unknown','不明是否有海啸','쓰나미 여부 불명','Tsunami: sconosciuto','Tsunami: desconocido','Tsunami : inconnu'],
+['津波注意報を発表中です','Tsunami advisory in effect','海啸注意报发布中','쓰나미 주의보 발표 중','Avviso tsunami in vigore','Aviso de tsunami vigente','Avis de tsunami en vigueur'],['津波警報等を発表中です','Tsunami warnings in effect','海啸警报等发布中','쓰나미 경보 등 발표 중','Allerte tsunami in vigore','Alertas de tsunami vigentes','Alertes tsunami en vigueur'],
+['震度速報','Seismic intensity report','震度速报','진도 속보','Rapporto di intensità','Reporte de intensidad','Rapport d\'intensité'],['震源に関する情報','Hypocenter info','震源信息','진원 정보','Info ipocentro','Info del hipocentro','Info hypocentre'],['震源・震度情報','Hypocenter & intensity','震源·震度信息','진원·진도 정보','Ipocentro e intensità','Hipocentro e intensidad','Hypocentre et intensité'],['各地の震度情報','Intensity by location','各地震度信息','각지 진도 정보','Intensità per località','Intensidad por localidad','Intensité par lieu'],['遠地地震情報','Distant earthquake','远地地震信息','원지 지진 정보','Terremoto lontano','Sismo lejano','Séisme lointain'],['地震情報','Earthquake info','地震信息','지진 정보','Info terremoto','Info de sismo','Info séisme'],
+['【テスト】',' [TEST]','【测试】','【테스트】',' [TEST]',' [PRUEBA]',' [TEST]'],
+['津波情報','Tsunami info','海啸信息','쓰나미 정보','Info tsunami','Info de tsunami','Info tsunami'],['大津波警報','Major tsunami warning','大海啸警报','대쓰나미 경보','Allerta tsunami grave','Alerta de tsunami mayor','Alerte tsunami majeure'],['津波警報','Tsunami warning','海啸警报','쓰나미 경보','Allerta tsunami','Alerta de tsunami','Alerte tsunami'],['津波注意報','Tsunami advisory','海啸注意报','쓰나미 주의보','Avviso tsunami','Aviso de tsunami','Avis de tsunami'],
+['到達予想時刻を過ぎています','Expected arrival time has passed','已过预计到达时间','도달 예상 시각이 지났습니다','Ora prevista superata','Hora prevista superada','Heure prévue dépassée'],['到達時刻 調査中','Arrival time under investigation','到达时间调查中','도달 시각 조사 중','Ora d\'arrivo in analisi','Hora de llegada en análisis','Heure d\'arrivée en analyse'],['到達予想','Expected','预计到达','도달 예상','Arrivo previsto','Llegada prevista','Arrivée prévue'],['ただちに来襲','Arriving immediately','立即来袭','즉시 내습','Arrivo immediato','Llegada inmediata','Arrivée immédiate'],['高さ','Height','高度','높이','Altezza','Altura','Hauteur'],
+['（最終）',' (final)','（最终）','（최종）',' (finale)',' (final)',' (final)'],['強い揺れに警戒','Strong shaking expected','警惕强烈摇晃','강한 흔들림 경계','Scosse forti previste','Se esperan sacudidas fuertes','Fortes secousses attendues'],['揺れが予想される主な県（推定）','Main prefectures expected to shake (estimate)','预计摇晃的主要县（推定）','흔들림이 예상되는 주요 현（추정）','Prefetture interessate (stima)','Prefecturas afectadas (estimación)','Préfectures concernées (estimation)'],
+['大きな揺れまで あと約','Strong shaking in about ','距强烈摇晃还有约','큰 흔들림까지 약','Scossa forte tra circa ','Sacudida fuerte en unos ','Forte secousse dans environ '],['まもなく、または到達済み','soon or already arrived','即将到达或已到达','곧 또는 이미 도달','a breve o già arrivata','pronto o ya llegó','bientôt ou déjà arrivée'],
+['（震度速報・地域ごと）',' (intensity report by area)','（震度速报·按地区）','（진도 속보·지역별）',' (per area)',' (por zona)',' (par zone)'],['予想震度','Predicted intensity','预想震度','예상 진도','Intensità prevista','Intensidad prevista','Intensité prévue'],['（推定）',' (estimate)','（推定）','（추정）',' (stima)',' (estimación)',' (estimation)'],
+['地震','Earthquake','地震','지진','Terremoto','Sismo','Séisme'],['津波','Tsunami','海啸','쓰나미','Tsunami','Tsunami','Tsunami'],['不明','unknown','不明','불명','sconosciuto','desconocido','inconnu'],['震源','Epicenter','震源','진원','Epicentro','Epicentro','Épicentre'],['揺れを感知','Shaking sensed','感知到摇晃','흔들림 감지','Scossa rilevata','Sacudida detectada','Secousse détectée'],['音声','Voice','语音','음성','Voce','Voz','Voix'],['最新','latest','最新','최신','più recente','más reciente','plus récent'],['最大','max','最大','최대','max','máx.','max'],['震度','Intensity','震度','진도','Intensità','Intensidad','Intensité'],
+];
+const REGIONS=[['北海道','Hokkaido','北海道','홋카이도','Hokkaido','Hokkaido','Hokkaido'],['東北','Tohoku','东北','도호쿠','Tohoku','Tohoku','Tohoku'],['関東','Kanto','关东','간토','Kanto','Kanto','Kanto'],['中部','Chubu','中部','주부','Chubu','Chubu','Chubu'],['近畿','Kinki','近畿','긴키','Kinki','Kinki','Kinki'],['中国','Chugoku','中国地方','주고쿠','Chugoku','Chugoku','Chugoku'],['四国','Shikoku','四国','시코쿠','Shikoku','Shikoku','Shikoku'],['九州・沖縄','Kyushu & Okinawa','九州·冲绳','규슈·오키나와','Kyushu e Okinawa','Kyushu y Okinawa','Kyushu et Okinawa'],];
+const PREFS=['北海道:Hokkaido:홋카이도','青森県:Aomori:아오모리','岩手県:Iwate:이와테','宮城県:Miyagi:미야기','秋田県:Akita:아키타','山形県:Yamagata:야마가타','福島県:Fukushima:후쿠시마','茨城県:Ibaraki:이바라키','栃木県:Tochigi:도치기','群馬県:Gunma:군마','埼玉県:Saitama:사이타마','千葉県:Chiba:지바','東京都:Tokyo:도쿄','神奈川県:Kanagawa:가나가와','新潟県:Niigata:니가타','富山県:Toyama:도야마','石川県:Ishikawa:이시카와','福井県:Fukui:후쿠이','山梨県:Yamanashi:야마나시','長野県:Nagano:나가노','岐阜県:Gifu:기후','静岡県:Shizuoka:시즈오카','愛知県:Aichi:아이치','三重県:Mie:미에','滋賀県:Shiga:시가','京都府:Kyoto:교토','大阪府:Osaka:오사카','兵庫県:Hyogo:효고','奈良県:Nara:나라','和歌山県:Wakayama:와카야마','鳥取県:Tottori:돗토리','島根県:Shimane:시마네','岡山県:Okayama:오카야마','広島県:Hiroshima:히로시마','山口県:Yamaguchi:야마구치','徳島県:Tokushima:도쿠시마','香川県:Kagawa:가가와','愛媛県:Ehime:에히메','高知県:Kochi:고치','福岡県:Fukuoka:후쿠오카','佐賀県:Saga:사가','長崎県:Nagasaki:나가사키','熊本県:Kumamoto:구마모토','大分県:Oita:오이타','宮崎県:Miyazaki:미야자키','鹿児島県:Kagoshima:가고시마','沖縄県:Okinawa:오키나와'].map(x=>x.split(':'));
+const prefLocal=p=>{const r=PREFS.find(x=>x[0]===p);if(!r||LANG==='ja'||LANG==='zh')return p;return LANG==='ko'?r[2]:r[1]};
+
+// 震度の言い方
+function intWord(s,spoken){
+  s=String(s);if(spoken==='lc')return intWord(s,true).replace(/^[A-Z]/,c=>c.toLowerCase());const m=s.match(/^(\d)(弱|強)?(以上)?$/);if(!m)return s;
+  const n=m[1],w=m[2],up=m[3];
+  const W={en:[' lower',' upper','Intensity '],it:[' inferiore',' superiore','intensità '],es:[' inferior',' superior','intensidad '],fr:[' inférieur',' supérieur','intensité '],ko:['약','강','진도'],zh:['弱','强','震度']}[LANG];
+  if(!W)return s;
+  const body=n+(w==='弱'?W[0]:w==='強'?W[1]:'')+(up?({en:' or more',it:' o più',es:' o más',fr:' ou plus',ko:' 이상',zh:'以上'}[LANG]):'');
+  return spoken?W[2]+body:body;
+}
+// 動的な文（数字入り）のルール
+const RULES=[
+ [/^(\d)(弱|強)(以上)?$/,(m)=>LANG==='zh'?m:intWord(m,false)],
+ [/^弱$/,m=>({zh:'弱',ko:'약'}[LANG]||'-')],[/^強$/,m=>({zh:'强',ko:'강'}[LANG]||'+')],
+ [/(\d{4})年(\d{1,2})月(\d{1,2})日(\((.)\))? ?(\d{1,2})時(\d{2})分/g,(m,y,mo,d,_,w,h,mi)=>LANG==='zh'?`${y}年${mo}月${d}日 ${h}:${mi}`:LANG==='ko'?`${y}년 ${mo}월 ${d}일 ${h}:${mi}`:LANG==='en'?`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')} ${h.padStart(2,'0')}:${mi}`:`${d}/${mo}/${y} ${h.padStart(2,'0')}:${mi}`],
+ [/(\d{4})年(\d{1,2})月(\d{1,2})日\((.)\) /g,(m,y,mo,d)=>LANG==='zh'?`${y}年${mo}月${d}日 `:LANG==='ko'?`${y}년 ${mo}월 ${d}일 `:LANG==='en'?`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')} `:`${d}/${mo}/${y} `],
+ [/(\d{4})年(\d{1,2})月(\d{1,2})日/g,(m,y,mo,d)=>LANG==='zh'?m:LANG==='ko'?`${y}년 ${mo}월 ${d}일`:LANG==='en'?`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`:`${d}/${mo}/${y}`],
+ [/(\d+)(日|週間|か月|年)前から/g,(m,n,u)=>{const U={日:['day','giorno','día','jour','일','天'],週間:['week','settimana','semana','semaine','주','周'],か月:['month','mese','mes','mois','개월','个月'],年:['year','anno','año','an','년','年']}[u];
+   return {en:`From ${n} ${U[0]}${n>1?'s':''} ago`,it:`Da ${n} ${n>1?{giorno:'giorni',settimana:'settimane',mese:'mesi',anno:'anni'}[U[1]]:U[1]} fa`,es:`Desde hace ${n} ${n>1?(U[2]==='mes'?'meses':U[2]+'s'):U[2]}`,fr:`Depuis ${n} ${n>1&&U[3]!=='mois'?U[3]+'s':U[3]}`,ko:`${n}${U[4]} 전부터`,zh:`${n}${U[5]}前起`}[LANG]}],
+ [/震度(\d(?:弱|強)?(?:以上)?)/g,(m,s)=>LANG==='zh'?m:(intWord(s,true))],
+ [/階級(\d)/g,(m,n)=>({en:'Class ',zh:'阶级',ko:'계급 ',it:'Classe ',es:'Clase ',fr:'Classe '}[LANG])+n],
+ [/あと約?(\d+)分/g,(m,n)=>({en:`${n} min left`,zh:`还有${n}分钟`,ko:`${n}분 남음`,it:`tra ${n} min`,es:`en ${n} min`,fr:`dans ${n} min`}[LANG])],
+ [/あと約?(\d+)秒/g,(m,n)=>({en:`${n} s`,zh:`${n}秒`,ko:`${n}초`,it:`${n} s`,es:`${n} s`,fr:`${n} s`}[LANG])],
+ [/約(\d+)km/g,(m,n)=>`~${n} km`],
+ [/第(\d+)報/g,(m,n)=>({en:`Report #${n}`,zh:`第${n}报`,ko:`제${n}보`,it:`Comunicato n.${n}`,es:`Informe n.º ${n}`,fr:`Bulletin n°${n}`}[LANG])],
+ [/(\d+)件/g,(m,n)=>({en:`${n} quakes`,zh:`${n}条`,ko:`${n}건`,it:`${n} terremoti`,es:`${n} sismos`,fr:`${n} séismes`}[LANG])],
+ [/(\d+)つ前/g,(m,n)=>({en:`${n} back`,zh:`前${n}个`,ko:`${n}개 전`,it:`${n} prima`,es:`${n} antes`,fr:`${n} avant`}[LANG])],
+ [/(\d+)時(\d{2})分/g,(m,h,mi)=>`${h}:${mi}`],
+ [/音声：(ON|OFF)/g,(m,v)=>({en:'Voice: ',zh:'语音：',ko:'음성：',it:'Voce: ',es:'Voz: ',fr:'Voix : '}[LANG])+v],
+ [/より早い速報：(ON|OFF)/g,(m,v)=>({en:'Faster alerts: ',zh:'更快的速报：',ko:'더 빠른 속보：',it:'Avvisi rapidi: ',es:'Alertas rápidas: ',fr:'Alertes rapides : '}[LANG])+v],
+];
+const PHS=PH.slice().sort((a,b)=>b[0].length-a[0].length);
+const JPRE=/[\u3040-\u30ff\u4e00-\u9faf]/;
+const trCache=new Map();
+function tr(t){
+  if(LANG==='ja'||!t||!JPRE.test(t))return t;
+  const ck=LANG+'\u0000'+t;if(trCache.has(ck))return trCache.get(ck);
+  let o=t;const i=LI();
+  for(const [re,f] of RULES)o=o.replace(re,f);
+  // 地方名・都道府県名は、それだけの文字のとき（選択肢など）だけ訳す。震源などの地名の中は日本語のまま
+  const rg=REGIONS.find(r=>r[0]===o.trim());if(rg){trCache.set(ck,rg[i]);return rg[i]}
+  const pf=PREFS.find(p=>p[0]===o.trim());if(pf){const v=LANG==='zh'?o:LANG==='ko'?pf[2]:pf[1];trCache.set(ck,v);return v}
+  for(const r of PHS)if(o.includes(r[0]))o=o.split(r[0]).join(r[i]);
+  trCache.set(ck,o);return o;
+}
+// 画面の文字を置き換え（元の日本語は覚えておく）
+const ORIG=new WeakMap(),SETV=new WeakMap();
+function trNode(n){
+  if(n.nodeType===3){
+    const cur=n.nodeValue;let o=ORIG.get(n);
+    if(o===undefined||cur!==SETV.get(n)){o=cur;ORIG.set(n,o)}   // アプリが書き換えた文なら、それを新しい元の文にする
+    const t=tr(o);SETV.set(n,t);if(t!==cur)n.nodeValue=t;
+  }else if(n.nodeType===1){
+    if(n.tagName==='SCRIPT'||n.tagName==='STYLE')return;
+    for(const a of ['placeholder','aria-label','title']){if(n.hasAttribute&&n.hasAttribute(a)){const k='data-o-'+a;if(!n.hasAttribute(k))n.setAttribute(k,n.getAttribute(a));n.setAttribute(a,tr(n.getAttribute(k)))}}
+    for(const c of n.childNodes)trNode(c);
+  }
+}
+let trQ=new Set(),trT=0;
+const trMO=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trQ.add(m.target);else m.addedNodes.forEach(x=>trQ.add(x))}
+  if(!trT)trT=requestAnimationFrame(()=>{trT=0;const q=[...trQ];trQ.clear();if(LANG!=='ja'||q.some(n=>ORIG.has(n)))q.forEach(trNode)})});
+function applyLang(){
+  document.documentElement.lang={zh:'zh-CN'}[LANG]||LANG;
+  trNode(document.body);
+  try{localStorage.setItem('jw-lang',LANG)}catch(e){}
+  document.querySelectorAll('.langSel').forEach(s=>s.value=LANG);
+  if(typeof loadVoices==='function')loadVoices();
+}
+function initLang(){
+  const html=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+  document.querySelectorAll('.langSel').forEach(s=>{s.innerHTML=html;s.value=LANG;s.onchange=()=>{LANG=s.value;trCache.clear();applyLang()}});
+  trMO.observe(document.body,{childList:true,subtree:true,characterData:true});
+  if(LANG!=='ja')applyLang();
+}
+
+// ===== 音声（日本語以外）=====
+const SP={
+ en:{start:'Jishin mm started.',test:'Voice test. If you can hear this, speech works.',cancel:'The earthquake early warning has been cancelled.',lifted:'All tsunami warnings and advisories have been lifted.',fast:'Early alert. This may be inaccurate. Please be careful.',sense:'This device sensed shaking.',lg:'Long-period ground motion class {n} was observed.'},
+ zh:{start:'地震mm已启动。',test:'语音测试。如果您能听到，说明语音可以使用。',cancel:'紧急地震速报已取消。',lifted:'所有海啸警报和注意报已解除。',fast:'快速速报。此信息可能不准确，请注意。',sense:'本设备感知到摇晃。',lg:'观测到长周期地震动阶级{n}。'},
+ ko:{start:'지진 엠엠을 시작했습니다.',test:'음성 테스트입니다. 이 소리가 들리면 음성이 작동합니다.',cancel:'긴급지진속보가 취소되었습니다.',lifted:'모든 쓰나미 경보와 주의보가 해제되었습니다.',fast:'빠른 속보입니다. 정확도가 낮을 수 있습니다. 주의하세요.',sense:'이 기기가 흔들림을 감지했습니다.',lg:'장주기 지진동 계급 {n}이 관측되었습니다.'},
+ it:{start:'Jishin mm avviato.',test:'Test della voce. Se senti questo messaggio, la voce funziona.',cancel:'L\'allerta sismica è stata annullata.',lifted:'Tutte le allerte tsunami sono state revocate.',fast:'Avviso rapido. Potrebbe essere impreciso. Fai attenzione.',sense:'Questo dispositivo ha rilevato una scossa.',lg:'Osservato moto a lungo periodo di classe {n}.'},
+ es:{start:'Jishin mm iniciado.',test:'Prueba de voz. Si escuchas esto, la voz funciona.',cancel:'La alerta sísmica ha sido cancelada.',lifted:'Se han levantado todas las alertas de tsunami.',fast:'Alerta rápida. Puede ser imprecisa. Ten cuidado.',sense:'Este dispositivo detectó una sacudida.',lg:'Se observó movimiento de período largo de clase {n}.'},
+ fr:{start:'Jishin mm démarré.',test:'Test de la voix. Si vous entendez ceci, la voix fonctionne.',cancel:'L\'alerte sismique a été annulée.',lifted:'Toutes les alertes tsunami ont été levées.',fast:'Alerte rapide. Elle peut être imprécise. Soyez prudent.',sense:'Cet appareil a détecté une secousse.',lg:'Mouvement de longue période de classe {n} observé.'},
+};
+// 震源の言い方（県名が入っていればその県、なければ最も近い県の沖）
+function placeSp(name,lat,lon){
+  if(LANG==='zh')return name||'';
+  const p=PREFS.find(x=>name&&(name.startsWith(x[0])||name.startsWith(x[0].replace(/[県府都]$/,''))));
+  let near=null,off=false;
+  if(p)near=p[0];else if(lat!=null&&lat>-90&&typeof muniFeats!=='undefined'){let d=1e12;muniFeats.forEach(f=>{const k=(f.properties.cy-lat)**2+((f.properties.cx-lon)*Math.cos(lat*Math.PI/180))**2;if(k<d){d=k;near=f.properties.prefecture}});off=true}
+  if(!near)return {en:'Japan',ko:'일본',it:'Giappone',es:'Japón',fr:'Japon'}[LANG];
+  const n=prefLocal(near);
+  return off?{en:`off ${n}`,ko:`${n} 앞바다`,it:`al largo di ${n}`,es:`frente a ${n}`,fr:`au large de ${n}`}[LANG]:{en:`${n}`,ko:`${n}`,it:`${n}`,es:`${n}`,fr:`${n}`}[LANG];
+}
+function spQuake(q){
+  const pl=placeSp(q.name,q.lat,q.lon),M=q.mag>=0?Number(q.mag).toFixed(1):null,mx=rank(q.max)>=0?intWord(q.max,'lc'):null;
+  const tsu={None:{en:'No tsunami threat.',zh:'无海啸风险。',ko:'쓰나미 걱정은 없습니다.',it:'Nessun rischio tsunami.',es:'Sin riesgo de tsunami.',fr:'Aucun risque de tsunami.'},Warning:{en:'Tsunami warnings are in effect.',zh:'海啸警报发布中。',ko:'쓰나미 경보가 발표되었습니다.',it:'Allerte tsunami in vigore.',es:'Alertas de tsunami vigentes.',fr:'Alertes tsunami en vigueur.'},Watch:{en:'A tsunami advisory is in effect.',zh:'海啸注意报发布中。',ko:'쓰나미 주의보가 발표되었습니다.',it:'Avviso tsunami in vigore.',es:'Aviso de tsunami vigente.',fr:'Avis de tsunami en vigueur.'}}[q.tsunami]?.[LANG]||'';
+  return {en:`Earthquake information. An earthquake occurred ${pl?'near '+pl:''}.${M?` Magnitude ${M}.`:''}${q.depth>0?` Depth about ${q.depth} kilometers.`:''}${mx?` Maximum seismic ${mx}.`:''} ${tsu}`,
+   zh:`地震信息。${pl}发生地震。${M?`震级${M}。`:''}${q.depth>0?`震源深度约${q.depth}公里。`:''}${mx?`最大${mx}。`:''}${tsu}`,
+   ko:`지진 정보. ${pl} 부근에서 지진이 발생했습니다.${M?` 규모 ${M}.`:''}${q.depth>0?` 깊이 약 ${q.depth}킬로미터.`:''}${mx?` 최대 ${mx}.`:''} ${tsu}`,
+   it:`Informazioni sul terremoto. Terremoto ${pl?'vicino a '+pl:''}.${M?` Magnitudo ${M}.`:''}${q.depth>0?` Profondità circa ${q.depth} chilometri.`:''}${mx?` Massima ${mx}.`:''} ${tsu}`,
+   es:`Información de sismo. Ocurrió un sismo ${pl?'cerca de '+pl:''}.${M?` Magnitud ${M}.`:''}${q.depth>0?` Profundidad de unos ${q.depth} kilómetros.`:''}${mx?` Máxima ${mx}.`:''} ${tsu}`,
+   fr:`Information séisme. Un séisme s'est produit ${pl?'près de '+pl:''}.${M?` Magnitude ${M}.`:''}${q.depth>0?` Profondeur d'environ ${q.depth} kilomètres.`:''}${mx?` ${mx[0].toUpperCase()+mx.slice(1)} maximale.`:''} ${tsu}`}[LANG];
+}
+function spEEW(x){
+  const pl=placeSp(x.name,x.lat,x.lon),mx=x.max&&x.max!=='?'?intWord(x.max,'lc'):'';
+  const prefs=(x.prefs||[]).slice(0,5).map(p=>prefLocal(PREFS.find(r=>r[0].startsWith(p))?.[0]||p)).join(', ');
+  const mine=x.myInt&&x.myInt!=='0'?intWord(x.myInt,'lc'):'';
+  return {en:`Earthquake early warning. Earthquake ${pl?'near '+pl:''}. ${mx?'Estimated maximum '+mx+'.':''} ${x.warn?`Strong shaking expected${prefs?' in '+prefs:''}. Protect yourself now.`:''} ${mine?'At your place, estimated '+mine+'.':''}`,
+   zh:`紧急地震速报。${pl}发生地震。${mx?'推定最大'+mx+'。':''}${x.warn?`${prefs?prefs+'等地':''}请警惕强烈摇晃。`:''}${mine?'登记地点推定'+mine+'。':''}`,
+   ko:`긴급지진속보. ${pl} 부근에서 지진. ${mx?'추정 최대 '+mx+'.':''} ${x.warn?`${prefs?prefs+' 등에서는 ':''}강한 흔들림에 경계하세요.`:''} ${mine?'등록 지점의 추정 '+mine+'.':''}`,
+   it:`Allerta sismica. Terremoto ${pl?'vicino a '+pl:''}. ${mx?'Massima stimata '+mx+'.':''} ${x.warn?`Scosse forti previste${prefs?' a '+prefs:''}. Proteggiti subito.`:''} ${mine?'Nel tuo luogo stimata '+mine+'.':''}`,
+   es:`Alerta sísmica. Sismo ${pl?'cerca de '+pl:''}. ${mx?'Máxima estimada '+mx+'.':''} ${x.warn?`Se esperan sacudidas fuertes${prefs?' en '+prefs:''}. Protégete ahora.`:''} ${mine?'En tu lugar, estimada '+mine+'.':''}`,
+   fr:`Alerte sismique. Séisme ${pl?'près de '+pl:''}. ${mx?'Maximale estimée : '+mx+'.':''} ${x.warn?`Fortes secousses attendues${prefs?' à '+prefs:''}. Protégez-vous maintenant.`:''} ${mine?'Chez vous, estimée : '+mine+'.':''}`}[LANG];
+}
+function spTsu(areas){
+  const g={MajorWarning:{en:'Major tsunami warning',zh:'大海啸警报',ko:'대쓰나미 경보',it:'Allerta tsunami grave',es:'Alerta de tsunami mayor',fr:'Alerte tsunami majeure'},Warning:{en:'Tsunami warning',zh:'海啸警报',ko:'쓰나미 경보',it:'Allerta tsunami',es:'Alerta de tsunami',fr:'Alerte tsunami'},Watch:{en:'Tsunami advisory',zh:'海啸注意报',ko:'쓰나미 주의보',it:'Avviso tsunami',es:'Aviso de tsunami',fr:'Avis de tsunami'}};
+  const by={};areas.forEach(a=>{const p=PREFS.find(x=>a.name.startsWith(x[0])||a.name.startsWith(x[0].replace(/[県府都]$/,'')));const k=a.grade in g?a.grade:'Watch';(by[k]=by[k]||new Set()).add(p?prefLocal(p[0]):a.name)});
+  const parts=Object.entries(by).map(([k,s])=>`${g[k][LANG]}: ${[...s].slice(0,6).join(', ')}.`).join(' ');
+  const strong=by.MajorWarning||by.Warning;
+  return parts+' '+({en:strong?'Move away from the coast and go to high ground immediately.':'If you are in the sea, get out of the water now.',zh:strong?'请立即远离海岸，前往高处避难。':'在海中的人请立即上岸。',ko:strong?'해안에서 떨어져 즉시 높은 곳으로 대피하세요.':'바다에 있는 사람은 즉시 나오세요.',it:strong?'Allontanati dalla costa e raggiungi subito un luogo elevato.':'Se sei in mare, esci subito dall\'acqua.',es:strong?'Aléjate de la costa y ve a un lugar alto de inmediato.':'Si estás en el mar, sal del agua ahora.',fr:strong?'Éloignez-vous de la côte et gagnez immédiatement un point haut.':'Si vous êtes dans la mer, sortez de l\'eau maintenant.'}[LANG]);
+}
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ===== 震度 =====
@@ -1222,7 +1432,7 @@ function eewAlarm(){
 const chime={eew:eewAlarm,info:()=>tone([660,880,1100],'sine',.12,.22,.5),tsu:()=>tone([523,523,392,392,523,523],'sawtooth',.08,.35,.3),sense:()=>tone([1200,1200],'square',.05,.15,.1)};
 function loadVoices(){
   if(!window.speechSynthesis)return;
-  voices=speechSynthesis.getVoices().filter(v=>/ja/i.test(v.lang));
+  voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(LANG==='zh'?'zh':LANG));
   $('voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join(''):'<option>標準の声</option>';
 }
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
@@ -1243,11 +1453,11 @@ function say(text,urgent){
   try{
     if(urgent)speechSynthesis.cancel();
     // 長文は途中で止まるブラウザがあるので、文ごとに分けて読む
-    const parts=fixRead(text).split(/(?<=。)/).filter(x=>x.trim());
+    const parts=(LANG==='ja'?fixRead(text):text).split(LANG==='ja'||LANG==='zh'?/(?<=。)/:/(?<=\.)\s+/).filter(x=>x.trim());
     setTimeout(()=>{
       try{speechSynthesis.resume()}catch(e){}
       parts.forEach(t=>{
-        const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=+$('rate').value;u.volume=1;
+        const u=new SpeechSynthesisUtterance(t);u.lang=LANGS[LI()][2];u.rate=+$('rate').value;u.volume=1;
         const v=voices[+$('voice').value];if(v)u.voice=v;
         u.onend=u.onerror=()=>{const i=keep.indexOf(u);if(i>=0)keep.splice(i,1)};
         keep.push(u);speechSynthesis.speak(u);
@@ -1272,7 +1482,7 @@ renderDict();
 $('tVoice').onclick=()=>{
   if(!sound){sound=true;$('snd').textContent='音声：ON'}
   unlock();chime.info();
-  setTimeout(()=>say('音声テストです。この声が聞こえれば、読み上げは使えます。',true),700);
+  setTimeout(()=>say(LANG==='ja'?'音声テストです。この声が聞こえれば、読み上げは使えます。':SP[LANG].test,true),700);
   setTimeout(()=>{
     const ok=!!window.speechSynthesis;
     $('diag').innerHTML=`読み上げ機能：${ok?'あり':'<b style="color:var(--red)">なし</b>'}　日本語の声：${voices.length}個　効果音：${ac?esc(ac.state==='running'?'使える':ac.state):'なし'}`+
@@ -1304,6 +1514,7 @@ function merge(q){
   o.type=q.type;return o;
 }
 function speechFor(q){
+  if(LANG!=='ja')return spQuake(q);
   const by=groupPts(q);
   const top=by.slice(0,2).map(([s,a])=>`震度${spoken(s)}を、${a.slice(0,5).join('、')}${a.length>5?'などで':'で'}観測しました。`).join('');
   return `地震情報。${jpDate(q.time)}ごろ、${q.name?q.name+'を震源とする':''}地震がありました。`+
@@ -1345,7 +1556,7 @@ async function loadLg(){
       const key=ot.slice(0,16).replace('T',' ').replace(/-/g,'/');
       const isNew=!LG.has(key);LG.set(key,{max:mx,areas});LG.set('u'+url,1);
       if(isNew&&onLoadLg.ready&&mx&&mx!=='0'&&Date.now()-Date.parse(ot)<3600e3){const q=[...quakes.values()].find(q=>String(q.time).slice(0,16)===key);
-        chime.info();say(`長周期地震動に関する観測情報。${q?.name?q.name+'の地震で、':''}長周期地震動階級${mx}を観測しました。${areas.filter(a=>a.l===mx).slice(0,4).map(a=>a.n).join('、')}${areas.length?'などです。':''}`)}
+        chime.info();if(LANG!=='ja')say(SP[LANG].lg.replace('{n}',mx));else say(`長周期地震動に関する観測情報。${q?.name?q.name+'の地震で、':''}長周期地震動階級${mx}を観測しました。${areas.filter(a=>a.l===mx).slice(0,4).map(a=>a.n).join('、')}${areas.length?'などです。':''}`)}
     }
     lgStatus='';onLoadLg.ready=true;
   }catch(e){lgStatus='取得できませんでした（気象庁のサーバーにつながらないか、ブラウザの制限）'}
@@ -1432,7 +1643,7 @@ let tsuOn=[];
 function onTsunami(m,live){
   tsuOn.forEach(l=>l.setStyle({color:'#7d93aa',weight:1.1}));tsuOn=[];
   const box=$('tsu');
-  if(m.cancelled||!(m.areas||[]).length){box.style.display='none';if(live&&m.cancelled)say('津波警報、注意報はすべて解除されました。');return}
+  if(m.cancelled||!(m.areas||[]).length){box.style.display='none';if(live&&m.cancelled)say(LANG==='ja'?'津波警報、注意報はすべて解除されました。':SP[LANG].lifted);return}
   const areas=[...m.areas].sort((a,b)=>Object.keys(GRADE).indexOf(a.grade)-Object.keys(GRADE).indexOf(b.grade));
   areas.forEach(a=>{
     const pref=Object.keys(prefByName).find(p=>a.name.startsWith(p)||a.name.startsWith(p.replace(/[県府都]$/,'')));
@@ -1464,6 +1675,7 @@ function onTsunami(m,live){
     const hgt=a=>{const d=a.maxHeight?.description;return d?(/[0-9０-９]/.test(d)?`予想される高さ${d}`:`予想される高さは${d}`):''};
     const soon=areas.slice(0,5).map(a=>[a.name,hgt(a),arrT(a)?hm(arrT(a))+'ごろ到達':a.immediate?'ただちに来襲':''].filter(Boolean).join('、')).join('。');
     const myS=mine.length?`登録地点のある${mine[0].name}には、${hgt(mine[0])?hgt(mine[0])+'の津波が、':''}${arrT(mine[0])?hm(arrT(mine[0]))+'ごろ到達すると予想されています。':mine[0].immediate?'ただちに津波が来襲すると予想されています。':'津波が予想されています。'}`:'';
+    if(LANG!=='ja'){setTimeout(()=>say(spTsu(areas),true),1500);return}
     setTimeout(()=>say(Object.entries(by).map(([g,n])=>`${g}を、${n.slice(0,8).join('、')}${n.length>8?'などに':'に'}発表しています。`).join('')+
       (soon?`各地の予想です。${soon}。`:'')+myS+
       (by['大津波警報']||by['津波警報']?'海岸や川の河口付近から離れ、ただちに高い所へ避難してください。':'海の中にいる人は、ただちに海から上がってください。'),true),1500);
@@ -1474,7 +1686,7 @@ function onTsunami(m,live){
 let eewHide=null,lastEEW={};
 function onEEW(x){
   const box=$('banner');
-  if(x.cancel){box.className='';box.style.display='block';box.innerHTML='<b>緊急地震速報は取り消されました</b>';say('先ほどの緊急地震速報は取り消されました。',true);setTimeout(()=>box.style.display='none',15000);return}
+  if(x.cancel){box.className='';box.style.display='block';box.innerHTML='<b>緊急地震速報は取り消されました</b>';say(LANG==='ja'?'先ほどの緊急地震速報は取り消されました。':SP[LANG].cancel,true);setTimeout(()=>box.style.display='none',15000);return}
   // 強い揺れの地域 → 県名にまとめる（例：大分県中部 → 大分）。地域が届かないときは震源からの距離で推定
   x.areaList=x.areaList||[];x.prefsEst=false;
   let prefs=[...new Set(x.areaList.map(a=>prefOfArea(a)).filter(Boolean))];
@@ -1511,6 +1723,7 @@ function onEEW(x){
     const msg=x.warn?`緊急地震速報。${x.name}で地震。${maxs}${lgs}${where}強い揺れに警戒してください。`
       :`緊急地震速報、予報です。${x.name}で地震。${maxs}${lgs}${x.prefs.length?where.replace('では、','で揺れが予想されます。'):''}`;
     const mine=x.myInt&&x.myInt!=='0'?`登録地点の推定震度は${spoken(x.myInt)}です。`:'';
+    if(LANG!=='ja'){const m2=spEEW(x);setTimeout(()=>{say(m2,true);if(x.warn)say(m2)},3400)}else
     setTimeout(()=>{say(msg+mine,true);if(x.warn)say(msg)},3400);
   }
   lastEEW={id:x.id,warn:x.warn};
@@ -1528,7 +1741,7 @@ function fastAlert(title,body,speak=true){
   const d=new Date();
   box.innerHTML=`<b style="font-size:16px">${esc(title)}</b>　<span style="font-size:12px">${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${esc(d.toLocaleTimeString('ja-JP'))}</span>
     <div>${esc(body)}</div><div class="warnline">${FASTNOTE}</div>`;
-  if(speak&&Date.now()-lastFast>8000){lastFast=Date.now();chime.sense();say(`${title}。${body}${FASTNOTE}`)}
+  if(speak&&Date.now()-lastFast>8000){lastFast=Date.now();chime.sense();say(LANG==='ja'?`${title}。${body}${FASTNOTE}`:SP[LANG].fast)}
   clearTimeout(fastHide);fastHide=setTimeout(()=>box.style.display='none',60000);
 }
 function onFastMsg(m){
@@ -1571,7 +1784,7 @@ let uqN=0;
 function start(withSound){
   sound=withSound;$('snd').textContent='音声：'+(sound?'ON':'OFF');
   $('start').remove();
-  if(sound){unlock();chime.info();try{const u=new SpeechSynthesisUtterance('地震エムエムを開始しました。');u.lang='ja-JP';keep.push(u);speechSynthesis.speak(u)}catch(e){}}
+  if(sound){unlock();chime.info();try{const u=new SpeechSynthesisUtterance(LANG==='ja'?'地震エムエムを開始しました。':SP[LANG].start);u.lang=LANGS[LI()][2];keep.push(u);speechSynthesis.speak(u)}catch(e){}}
   loadHistory();
   loadLg();setInterval(loadLg,120000);
   connect('wss://api.p2pquake.net/v2/ws','s1','地震・津波情報',m=>{
@@ -1623,7 +1836,7 @@ function onMotion(e){
     lastTrig=Date.now();
     $('trig').innerHTML=`<b style="color:var(--yel)">${new Date().toLocaleString('ja-JP',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})} 揺れを感知（約${sta.toFixed(0)} gal）</b>　端末を触っただけでも反応します。`;
     if(fastOn)fastAlert('この端末で揺れを感知',`約${sta.toFixed(0)}ガルの揺れを感知しました。地震とは限りません。`);
-    else{chime.sense();say('この端末で揺れを感知しました。')}
+    else{chime.sense();say(LANG==='ja'?'この端末で揺れを感知しました。':SP[LANG].sense)}
   }
 }
 $('sensor').onclick=async()=>{
@@ -1637,6 +1850,7 @@ $('sensor').onclick=async()=>{
 };
 draw();
 
+initLang();
 setInterval(()=>{const d=new Date();$('clock').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日(${'日月火水木金土'[d.getDay()]}) ${d.toLocaleTimeString('ja-JP',{hour12:false})}`},1000);
 renderList();
 }
