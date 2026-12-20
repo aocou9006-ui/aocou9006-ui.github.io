@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>地震mm</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#070b11">
+<link rel="icon" href="icon-192.png">
 <style>/* Leaflet 1.9.4 (BSD-2-Clause) を埋め込み：外部から読み込まないので、読み込み失敗で動かなくなることがない */
 /* required styles */
 
@@ -741,6 +744,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;background:
   <h1 style="font-size:30px">地震mm</h1>
   <p>日本で起きた地震・緊急地震速報・津波情報をリアルタイムで受信し、市区町村ごとの震度を地図に表示して、音声で読み上げます。</p>
   <p><select class="langSel" aria-label="言語 / Language" style="min-width:160px"></select></p>
+  <p class="note">バージョン v12.20</p>
   <button class="pri" id="go">音声ありで開始</button>
   <p class="note" style="margin-top:14px"><a href="#" id="goQuiet" style="color:var(--mute)">音なしで開始</a></p>
 </div></div>
@@ -751,7 +755,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;background:
 window.addEventListener('error',e=>{const b=document.getElementById('errBox');if(!b)return;b.style.display='block';b.textContent='エラー：'+(e.message||e)+' （'+(e.lineno||'')+'行目）　このスクショをClaudeに送ってください';});
 </script>
 <header>
-  <h1>地震mm</h1><span id="clock"></span>
+  <h1>地震mm</h1><span class="note" id="ver">v12.20</span><span id="clock"></span>
   <select class="langSel" aria-label="言語 / Language" style="min-height:36px;font-size:14px;padding:0 4px"></select>
   <div class="st">
     <span class="pill" id="s1"><i class="dot"></i><span>地震・津波情報</span></span>
@@ -858,6 +862,16 @@ window.addEventListener('error',e=>{const b=document.getElementById('errBox');if
     </div>
 
     <div class="card">
+      <h2>裏にしていても知らせる</h2>
+      <div class="row">
+        <button id="notifBtn" style="flex:1">通知を許可する</button>
+        <button id="wakeBtn" style="flex:1">画面を消さない：OFF</button>
+      </div>
+      <p class="note" id="notifMsg">通知を許可すると、ほかのアプリを使っているときや画面を消したときも、緊急地震速報・地震情報・津波を通知（音と振動）でお知らせします。</p>
+      <p class="note" style="color:var(--yel)">このページ（タブ）を閉じたり、スマホがしばらくして止めたりすると届きません。閉じていても確実に知らせてほしいときは、スマホの「緊急速報メール」をオンにしておいてください。</p>
+    </div>
+
+    <div class="card">
       <h2>音声</h2>
       <div class="row">
         <button id="snd">音声：ON</button>
@@ -920,6 +934,11 @@ const LI=()=>LANGS.findIndex(l=>l[0]===LANG);
 // [日本語, English, 中文, 한국어, Italiano, Español, Français]
 const PH=[
 ['地震mm','Jishin mm','地震mm','지진 mm','Jishin mm','Jishin mm','Jishin mm'],
+['裏にしていても知らせる','Alerts in the background','后台也提醒','백그라운드에서도 알림','Avvisi in background','Avisos en segundo plano','Alertes en arrière-plan'],
+['通知を許可する','Allow notifications','允许通知','알림 허용','Consenti notifiche','Permitir notificaciones','Autoriser les notifications'],['通知：ON','Notifications: ON','通知：开','알림：ON','Notifiche: ON','Notificaciones: ON','Notifications : ON'],
+['画面を消さない：OFF','Keep screen on: OFF','保持屏幕常亮：关','화면 켜두기：OFF','Schermo acceso: OFF','Pantalla encendida: OFF','Écran allumé : OFF'],['画面を消さない：ON','Keep screen on: ON','保持屏幕常亮：开','화면 켜두기：ON','Schermo acceso: ON','Pantalla encendida: ON','Écran allumé : ON'],
+['通知を許可すると、ほかのアプリを使っているときや画面を消したときも、緊急地震速報・地震情報・津波を通知（音と振動）でお知らせします。','With notifications on, you get alerts (sound and vibration) for EEWs, earthquakes and tsunamis even while using other apps or with the screen off.','允许通知后，即使在使用其他应用或关闭屏幕时，也会通过通知（声音和振动）提醒紧急地震速报、地震和海啸。','알림을 허용하면 다른 앱을 쓰거나 화면을 꺼도 긴급지진속보·지진·쓰나미를 알림（소리와 진동）으로 알려 줍니다.','Con le notifiche attive ricevi avvisi (suono e vibrazione) anche usando altre app o a schermo spento.','Con las notificaciones activas recibes avisos (sonido y vibración) aunque uses otras apps o tengas la pantalla apagada.','Avec les notifications, vous recevez des alertes (son et vibration) même dans d\'autres applis ou écran éteint.'],
+['このページ（タブ）を閉じたり、スマホがしばらくして止めたりすると届きません。閉じていても確実に知らせてほしいときは、スマホの「緊急速報メール」をオンにしておいてください。','Alerts stop if you close this page (tab) or the phone suspends it. For alerts even when closed, turn on your phone\'s official emergency alerts.','如果关闭此页面（标签页）或手机将其暂停，就收不到提醒。若需在关闭时也能可靠提醒，请开启手机的“紧急速报邮件”。','이 페이지（탭）를 닫거나 스마트폰이 중지하면 알림이 오지 않습니다. 닫아도 확실히 받으려면 스마트폰의 긴급 재난 문자를 켜 두세요.','Gli avvisi si fermano se chiudi la pagina o il telefono la sospende. Per avvisi anche a pagina chiusa, attiva gli avvisi di emergenza ufficiali del telefono.','Los avisos se detienen si cierras la página o el teléfono la suspende. Para avisos con la página cerrada, activa las alertas de emergencia oficiales del teléfono.','Les alertes s\'arrêtent si vous fermez la page ou si le téléphone la suspend. Pour être alerté page fermée, activez les alertes d\'urgence officielles du téléphone.'],
 ['日本で起きた地震・緊急地震速報・津波情報をリアルタイムで受信し、市区町村ごとの震度を地図に表示して、音声で読み上げます。','Receives earthquakes, Earthquake Early Warnings and tsunami information in Japan in real time, shows intensity on the map and reads it aloud.','实时接收日本的地震、紧急地震速报和海啸信息，在地图上显示各地震度并语音播报。','일본의 지진·긴급지진속보·쓰나미 정보를 실시간으로 받아 지도에 진도를 표시하고 음성으로 읽어 줍니다.','Riceve in tempo reale terremoti, allerte sismiche e informazioni sugli tsunami in Giappone, mostra l\'intensità sulla mappa e la legge ad alta voce.','Recibe en tiempo real terremotos, alertas sísmicas e información de tsunamis en Japón, muestra la intensidad en el mapa y la lee en voz alta.','Reçoit en temps réel les séismes, alertes sismiques et informations tsunami au Japon, affiche l\'intensité sur la carte et la lit à voix haute.'],
 ['音声ありで開始','Start with sound','开启语音并开始','소리 켜고 시작','Avvia con audio','Iniciar con sonido','Démarrer avec le son'],
 ['音なしで開始','Start without sound','静音开始','소리 없이 시작','Avvia senza audio','Iniciar sin sonido','Démarrer sans son'],
@@ -1437,7 +1456,7 @@ function loadVoices(){
 }
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 // ===== 読み間違いを直す辞書 =====
-const BASE_DICT=Object.fromEntries(`択捉島=えとろふとう,国後島=くなしりとう,色丹島=しこたんとう,歯舞=はぼまい,東方沖=とうほうおき,南東沖=なんとうおき,北西沖=ほくせいおき,北東沖=ほくとうおき,南西沖=なんせいおき,渡島=おしま,檜山=ひやま,後志=しりべし,胆振=いぶり,日高=ひだか,留萌=るもい,宗谷=そうや,網走=あばしり,紋別=もんべつ,北見=きたみ,根室=ねむろ,十勝=とかち,釧路=くしろ,石狩=いしかり,空知=そらち,上川=かみかわ,別海=べつかい,中標津=なかしべつ,標津=しべつ,羅臼=らうす,弟子屈=てしかが,厚岸=あっけし,浜中=はまなか,斜里=しゃり,小清水=こしみず,女満別=めまんべつ,留辺蘂=るべしべ,長万部=おしゃまんべ,倶知安=くっちゃん,音威子府=おといねっぷ,占冠=しむかっぷ,新冠=にいかっぷ,様似=さまに,白糠=しらぬか,標茶=しべちゃ,安平=あびら,厚真=あつま,鵡川=むかわ,平取=びらとり,浦河=うらかわ,苫小牧=とまこまい,大槌=おおつち,女川=おながわ,石巻=いしのまき,気仙沼=けせんぬま,陸前高田=りくぜんたかた,大船渡=おおふなと,釜石=かまいし,久慈=くじ,八戸=はちのへ,階上=はしかみ,楢葉=ならは,浪江=なみえ,日向灘=ひゅうがなだ,伊予灘=いよなだ,安芸灘=あきなだ,播磨灘=はりまなだ,遠州灘=えんしゅうなだ,熊野灘=くまのなだ,鹿島灘=かしまなだ,天草灘=あまくさなだ,周防灘=すおうなだ,紀伊水道=きいすいどう,豊後水道=ぶんごすいどう,相模湾=さがみわん,駿河湾=するがわん,橘湾=たちばなわん,三陸沖=さんりくおき,能登半島=のとはんとう,佐渡=さど,壱岐=いき,対馬=つしま,五島列島=ごとうれっとう,八丈島=はちじょうじま,硫黄島=いおうとう,小笠原=おがさわら,父島=ちちじま,新島=にいじま,神津島=こうづしま,御蔵島=みくらじま,三宅島=みやけじま,伊豆大島=いずおおしま,奄美大島=あまみおおしま,宮古島=みやこじま,与那国島=よなぐにじま,石垣島=いしがきじま,西表島=いりおもてじま,大隅半島=おおすみはんとう,薩摩半島=さつまはんとう,近海=きんかい,地震mm=地震エムエム,常盤=ときわ,付近=ふきん,沖=おき,震央=しんおう,震源=しんげん,弱以上=じゃくいじょう,5弱=ごじゃく,5強=ごきょう,6弱=ろくじゃく,6強=ろくきょう`.split(',').map(x=>x.split('=')));
+const BASE_DICT=Object.fromEntries(`択捉島=えとろふとう,国後島=くなしりとう,色丹島=しこたんとう,歯舞=はぼまい,東方沖=とうほうおき,南東沖=なんとうおき,北西沖=ほくせいおき,北東沖=ほくとうおき,南西沖=なんせいおき,渡島=おしま,檜山=ひやま,後志=しりべし,胆振=いぶり,日高=ひだか,留萌=るもい,宗谷=そうや,網走=あばしり,紋別=もんべつ,北見=きたみ,根室=ねむろ,十勝=とかち,釧路=くしろ,石狩=いしかり,空知=そらち,上川=かみかわ,別海=べつかい,中標津=なかしべつ,標津=しべつ,羅臼=らうす,弟子屈=てしかが,厚岸=あっけし,浜中=はまなか,斜里=しゃり,小清水=こしみず,女満別=めまんべつ,留辺蘂=るべしべ,長万部=おしゃまんべ,倶知安=くっちゃん,音威子府=おといねっぷ,占冠=しむかっぷ,新冠=にいかっぷ,様似=さまに,白糠=しらぬか,標茶=しべちゃ,安平=あびら,厚真=あつま,鵡川=むかわ,平取=びらとり,浦河=うらかわ,苫小牧=とまこまい,大槌=おおつち,女川=おながわ,石巻=いしのまき,気仙沼=けせんぬま,陸前高田=りくぜんたかた,大船渡=おおふなと,釜石=かまいし,久慈=くじ,八戸=はちのへ,階上=はしかみ,楢葉=ならは,浪江=なみえ,日向灘=ひゅうがなだ,伊予灘=いよなだ,安芸灘=あきなだ,播磨灘=はりまなだ,遠州灘=えんしゅうなだ,熊野灘=くまのなだ,鹿島灘=かしまなだ,天草灘=あまくさなだ,周防灘=すおうなだ,紀伊水道=きいすいどう,豊後水道=ぶんごすいどう,相模湾=さがみわん,駿河湾=するがわん,橘湾=たちばなわん,三陸沖=さんりくおき,能登半島=のとはんとう,佐渡=さど,壱岐=いき,対馬=つしま,五島列島=ごとうれっとう,八丈島=はちじょうじま,硫黄島=いおうとう,小笠原=おがさわら,父島=ちちじま,新島=にいじま,神津島=こうづしま,御蔵島=みくらじま,三宅島=みやけじま,伊豆大島=いずおおしま,奄美大島=あまみおおしま,宮古島=みやこじま,与那国島=よなぐにじま,石垣島=いしがきじま,西表島=いりおもてじま,大隅半島=おおすみはんとう,薩摩半島=さつまはんとう,推定最大震度=すいてい さいだいしんど,長周期地震動階級=ちょうしゅうき じしんどう かいきゅう,長周期地震動=ちょうしゅうき じしんどう,推定震度=すいていしんど,最大震度=さいだいしんど,震度=しんど,予想震度=よそうしんど,近海=きんかい,推定最大震度=すいていさいだいしんど,推定震度=すいていしんど,最大震度=さいだいしんど,予想震度=よそうしんど,震度=しんど,地震mm=地震エムエム,常盤=ときわ,付近=ふきん,沖=おき,震央=しんおう,震源=しんげん,弱以上=じゃくいじょう,5弱=ごじゃく,5強=ごきょう,6弱=ろくじゃく,6強=ろくきょう`.split(',').map(x=>x.split('=')));
 let userDict={};
 try{userDict=JSON.parse(localStorage.getItem('jw-dict')||'{}')}catch(e){}
 function fixRead(t){
@@ -1634,7 +1653,7 @@ $('readBtn').onclick=()=>{if(sel)say(speechFor(sel),true)};
 
 function onEQ(m,live){
   const q=merge(parseEQ(m));
-  if(live){show(q);hotEpi();chime.info();setTimeout(()=>say(speechFor(q)),900)}else renderList();
+  if(live){show(q);hotEpi();chime.info();notify(`地震情報：${q.name||'震源調査中'}`,`最大震度${q.max}　${magTxt(q.mag)}　${jpDate(q.time)}`,'eq');setTimeout(()=>say(speechFor(q)),900)}else renderList();
 }
 
 // ===== 津波 =====
@@ -1670,7 +1689,7 @@ function onTsunami(m,live){
   box.style.display='block';draw();
   clearInterval(onTsunami.t);onTsunami.t=setInterval(()=>{if(box.style.display==='none')clearInterval(onTsunami.t);else draw()},30000);   // 「あと〇分」を更新
   if(live){
-    chime.tsu();
+    chime.tsu();notify('津波情報',areas.slice(0,5).map(a=>`${(GRADE[a.grade]||GRADE.Unknown)[0]} ${a.name}${a.maxHeight?.description?' '+a.maxHeight.description:''}`).join('\n'),'tsu',true);
     const by={};areas.forEach(a=>{const g=(GRADE[a.grade]||GRADE.Unknown)[0];(by[g]=by[g]||[]).push(a.name)});
     const hgt=a=>{const d=a.maxHeight?.description;return d?(/[0-9０-９]/.test(d)?`予想される高さ${d}`:`予想される高さは${d}`):''};
     const soon=areas.slice(0,5).map(a=>[a.name,hgt(a),arrT(a)?hm(arrT(a))+'ごろ到達':a.immediate?'ただちに来襲':''].filter(Boolean).join('、')).join('。');
@@ -1716,7 +1735,7 @@ function onEEW(x){
   if(x.lat!=null){const ph=paintPredicted(x);showEpi(x.lat,x.lon,ph.slice(0,40));waves(x.lat,x.lon,x.depth,x.origin||Date.now())}
   const first=lastEEW.id!==x.id,upgrade=x.warn&&!lastEEW.warn;
   if(first||upgrade){
-    chime.eew();
+    chime.eew();notify(`緊急地震速報（${x.warn?'警報':'予報'}）`,`${x.name}で地震　推定最大震度${x.max}${x.prefs.length?'\n'+x.prefs.slice(0,6).join('、')+'では強い揺れに警戒':''}`,'eew',true);
     const where=x.prefs.length?`${x.prefs.slice(0,6).join('、')}${x.prefs.length>1?'など':''}では、`:'';
     const maxs=x.max&&x.max!=='?'?`推定最大震度${spoken(x.max)}。`:'';
     const lgs=x.lg&&x.lg!=='0'?`予想される長周期地震動階級${x.lg}。`:'';
@@ -1757,6 +1776,30 @@ function onFastMsg(m){
     if(c==null||c>=30)fastAlert('地震感知情報（ユーザーの報告の解析）',`揺れの報告${n?n+'件':''}を解析した結果、地震が起きた可能性があります${c!=null?`（信頼度${c}%）`:''}。`);
   }
 }
+
+// ===== 裏にしていても知らせる（通知・画面を消さない）=====
+let swReg=null,wakeLock=null;
+if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}
+function notifState(){
+  if(!('Notification' in window)){$('notifMsg').textContent='このブラウザでは通知を使えません。';$('notifBtn').disabled=true;return}
+  if(!window.isSecureContext){$('notifMsg').textContent='通知は https://aocou9006-ui.github.io で開いたときだけ使えます。';return}
+  if(Notification.permission==='granted'){$('notifBtn').textContent='通知：ON';$('notifBtn').style.background='#1e7bff'}
+  else if(Notification.permission==='denied'){$('notifBtn').textContent='通知はブロックされています';$('notifMsg').textContent='Chromeの「⋮」→「設定」→「サイトの設定」→「通知」で、このサイトを「許可」にしてください。'}
+}
+$('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}notifState();if(Notification.permission==='granted')notify('地震mm','通知のテストです。地震があるとこのように知らせます。','test')};
+async function notify(title,body,tag,urgent){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  if(!document.hidden&&tag!=='test')return;     // 画面を見ているときは画面の表示と音で十分
+  const opt={body,tag,renotify:true,requireInteraction:!!urgent,vibrate:urgent?[500,200,500,200,500,200,1000]:[300,100,300],icon:'icon-192.png',badge:'icon-192.png',silent:false};
+  try{const r=swReg||await navigator.serviceWorker?.getRegistration();if(r)await r.showNotification(title,opt);else new Notification(title,opt)}catch(e){}
+}
+$('wakeBtn').onclick=async()=>{
+  if(wakeLock){try{await wakeLock.release()}catch(e){}wakeLock=null;$('wakeBtn').textContent='画面を消さない：OFF';$('wakeBtn').style.background='';return}
+  try{wakeLock=await navigator.wakeLock.request('screen');$('wakeBtn').textContent='画面を消さない：ON';$('wakeBtn').style.background='#1e7bff';
+    wakeLock.addEventListener('release',()=>{if(wakeLock&&!document.hidden){}})}catch(e){$('notifMsg').textContent='このブラウザでは「画面を消さない」を使えません（https で開いたときだけ使えます）。'}
+};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&wakeLock&&wakeLock.released){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}});
+notifState();
 
 // ===== 接続 =====
 function setSt(id,cls,txt){const e=$(id);e.className='pill '+cls;e.lastChild.textContent=txt}
